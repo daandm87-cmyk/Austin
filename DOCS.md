@@ -94,6 +94,12 @@ in te faden. Alleen de hele uren zijn echte modelwaarden — dat hoort in de toe
 - **ICON-D2 domeinrand**: aan de Kanaalkust tot ongeveer 1,8° W. Het westelijke Kanaal
   valt erbuiten. Voor de ontwikkelingsfase van een storm boven de oceaan heb je een
   globaal model nodig (ECMWF, GFS, UKMO, ICON) — zie `scripts/models/`.
+- **ICON staat sinds december 2026 op het native rooster.** De oude datasets `dwd_icon`,
+  `dwd_icon_eu` en `dwd_icon_d2` bestaan niet meer; gebruik `dwd_icon_native`,
+  `dwd_icon_eu_native` en `dwd_icon_d2_native` (en `dwd_icon_global_native`). Elke variabele
+  is daar een platte lijst cellen zonder lat/lon. Haal de celposities en modelhoogte op met
+  `scripts/models/fetch_icon_grid.sh` en lees punten met `scripts/models/run_icon_points.sh`.
+  De modelhoogte per cel (`HSURF`) is nuttig: Botrange zit bij ICON-EU op 570 m, tegen 694 m echt.
 - **Kernvolging**: `scripts/track_low.py` (ICON-D2) en `scripts/models/track_global.py`
   (globale modellen). Beide zoeken het drukminimum in een venster rond de verwachte
   positie en stoppen aan de domeinrand.
