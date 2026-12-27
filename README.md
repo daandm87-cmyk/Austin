@@ -100,6 +100,12 @@ Reel (1080x1920) uit dezelfde run, na de twee stappen hierboven:
 ```bash
 python scripts/models/ens_snow_evolution.py data/ens_raw/ifs/snow_depth_water_equivalent.om \
     data/sneeuwkans/nieuwjaar_2027_verloop.npz 2026-12-30T17:00 2027-01-03T00:00
+scripts/models/fetch_icon_grid.sh dwd_icon_global_native
+ICON_GRID=data/icon_grid/dwd_icon_global_native python scripts/models/det_snow_totals.py \
+    data/sneeuwkans/nieuwjaar_2027_modellen.csv 2027-01-01T00:00 2027-01-03T00:00 \
+    ECMWF=ecmwf_ifs025@2026/12/27/0000Z AIFS=ecmwf_aifs025_single@2026/12/27/0600Z \
+    ICON=dwd_icon_global_native@2026/12/27/0000Z GFS=ncep_gfs013@2026/12/27/0600Z \
+    GEM=cmc_gem_gdps_15km@2026/12/27/0000Z
 FRAMES_DIR=$(mktemp -d) python scripts/render_snow_reel.py
 ```
 

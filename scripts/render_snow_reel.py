@@ -1,10 +1,11 @@
 """Facebook-reel (1080x1920): kans op sneeuw rond Nieuwjaar, ECMWF-ensemble.
 
   A. Kaart  - kans dat er op dat moment >=1 cm ligt, vloeiend door de tijd, zonder pauzes
-  B. Kaartje - kansen per plaats: balken schuiven in van opzij, tekst wordt getypt
+  B. Kansen  - per plaats: balken schuiven in van opzij, tekst wordt getypt
+  C. Modellen - sneeuwval in de gewone runs van vijf modellen naast elkaar
 
-Gebruik: python render_snow_reel.py [--preview A|B seconde]
-Invoer: data/sneeuwkans/nieuwjaar_2027{,_verloop}.npz en .csv. FRAMES_DIR bewaart beelden.
+Gebruik: python render_snow_reel.py [--preview A|B|C seconde]
+Invoer: data/sneeuwkans/nieuwjaar_2027{,_verloop}.npz en {,_modellen}.csv. FRAMES_DIR bewaart beelden.
 """
 import csv
 import os
@@ -28,7 +29,7 @@ DATA = os.path.join(sp.ROOT, "data", "sneeuwkans", "nieuwjaar_2027")
 OUT = os.path.join(sp.ROOT, "output", "sneeuwkans_nieuwjaar_2027_reel.mp4")
 FRAMES = os.environ.get("FRAMES_DIR", os.path.join(sp.ROOT, "output", "_snow_frames"))
 W, H, FPS = 1080, 1920, 30
-SAFE_TOP, SAFE_BOT = 150, 1455        # daarbuiten: titelbalk en knoppen van Facebook
+SAFE_TOP, SAFE_BOT = 150, 1439        # daarbuiten: titelbalk en knoppen van Facebook
 CET = timezone(timedelta(hours=1))
 A_LEAD, A_SWEEP, A_HOLD, B_HOLD = 1.0, 20.0, 2.5, 5.0
 MAP_TOP, MAP_H, MAP_X, MAP_W = 352, 1000, 40, 1000
@@ -36,7 +37,12 @@ LA0, LA1 = 49.38, 53.62
 LOC = 4.72
 LO0, LO1 = (LOC + s * (LA1 - LA0) / sp.SCALE / 2 * MAP_W / MAP_H for s in (-1, 1))
 ROWS = ["Botrange", "Bastenaken", "Luxemburg", "Luik", "Brussel", "Antwerpen", "Utrecht", "Groningen"]
+MX = [368, 514, 660, 806, 952]        # kolommen van de modeltabel
 G = {}
+
+
+def cm(model, place):
+    return G["mod"][(model, place)]
 
 
 def ax_px(fig, top, h, left=0, w=W):
@@ -50,16 +56,16 @@ def run_label():
     return "%s %d %s %02d:00" % (sp.DAYS[r.weekday()], r.day, sp.MONTHS[r.month - 1], r.hour)
 
 
-def chrome(fig, sub):
+def chrome(fig, sub, src=None):
     a = ax_px(fig, SAFE_TOP, 180)
     a.text(34, 124, "WIT NIEUWJAAR?", fontproperties=MONT_XB(54), color=GOLD, va="center")
     a.text(36, 66, sub, fontproperties=ROB_B(27), color=WHITE, va="center")
-    a.text(36, 26, "ECMWF-ensemble, 51 berekeningen  |  run " + run_label(), fontproperties=ROB_B(17),
+    a.text(36, 26, src or "ECMWF-ensemble, 51 berekeningen  |  run " + run_label(), fontproperties=ROB_B(17),
            color=GREY, va="center")
     l = fig.add_axes([1 - 176 / W, 1 - (SAFE_TOP + 140) / H, 158 / W, 120 / H]); l.set_axis_off()
     l.imshow(np.asarray(Image.open(os.path.join(sp.ASSETS, "logo_downburst_daan.png")).convert("RGBA")))
     ax_px(fig, SAFE_TOP + 180, 5).add_patch(plt.Rectangle((0, 0), W, 5, color=GOLD))
-    f = fig.add_axes([0, 1 - (SAFE_BOT + 84) / H, 1, 84 / H]); f.set_axis_off()
+    f = fig.add_axes([0, 1 - (SAFE_BOT + 100) / H, 1, 100 / H]); f.set_axis_off()
     f.imshow(np.asarray(Image.open(os.path.join(sp.ASSETS, "footer_socials.png")).convert("RGBA")), aspect="auto")
 
 
@@ -143,7 +149,7 @@ def draw_a(f):
 
 
 # ------------------------------------------------------------------ B: kaartje
-def card():
+def card(scene):
     """Elementen met starttijd, in leesvolgorde; geeft ook de totale duur."""
     it, t = [], 0.3
 
@@ -151,29 +157,47 @@ def card():
         nonlocal t
         it.append(dict(k="type", t0=t, dur=len(txt) / cps, txt=txt, **k)); t += len(txt) / cps + gap
 
+    white = lambda txt, y, gap=.2: typed(txt, 32, gap=gap, top=352, h=206, y=y, x=W / 2, font=ROB_B(25), color=WHITE)
+    gold = lambda txt: typed(txt, 20, top=352, h=206, y=103, x=W / 2, font=MONT_XB(43 if scene == "B" else 36), color=GOLD)
     it.append(dict(k="panel", t0=0.0, top=352, h=206, side=-1)); t = 0.65
-    typed("Vrijdag 1 en zaterdag 2 januari", 32, top=352, h=206, y=164, x=W / 2, font=ROB_B(25), color=WHITE)
-    typed("ARDENNEN: GROTE KANS", 20, top=352, h=206, y=103, x=W / 2, font=MONT_XB(43), color=GOLD)
-    typed("In het laagland blijft het een gok", 32, gap=.35, top=352, h=206, y=40, x=W / 2, font=ROB_B(25), color=WHITE)
-    typed("Kans dat er op 1 of 2 januari even sneeuw ligt", 38, gap=.15, top=576, h=44, y=22, x=44, left=True, font=ROB_B(20), color=GREY)
-    typed("≥1 cm", 14, gap=0, top=576, h=44, y=22, x=706, font=MONT_B(21), color=GOLD)
-    typed("≥5 cm", 14, gap=.1, top=576, h=44, y=22, x=922, font=MONT_B(21), color=GOLD)
+    if scene == "B":
+        white("Vrijdag 1 en zaterdag 2 januari", 164)
+        gold("ARDENNEN: GROTE KANS")
+        white("In het laagland blijft het een gok", 40, .35)
+        typed("Kans dat er op 1 of 2 januari even sneeuw ligt", 38, gap=.15, top=576, h=44, y=22, x=44, left=True, font=ROB_B(20), color=GREY)
+        heads = [("≥1 cm", 706), ("≥5 cm", 922)]
+    else:
+        hv = [cm(m, "Botrange") for m in G["models"]]
+        white("Verwachte sneeuwval op 1 en 2 januari, in cm", 164)
+        gold("HOGE VENEN: SNEEUW IN %d OP %d" % (sum(v >= 1 for v in hv), len(hv)))
+        white("Maar hoeveel? Van %.0f tot %.0f cm" % (min(hv), max(hv)), 40, .35)
+        heads = [(m, x) for m, x in zip(G["models"], MX)]
+    for txt, x in heads:
+        typed(txt, 14 if scene == "B" else 22, gap=0, top=576, h=44, y=22, x=x, font=MONT_B(21), color=GOLD)
+    t += .1
     for i, n in enumerate(ROWS):
         it.append(dict(k="row", t0=t, top=626 + i * 77, h=69, side=-1 if i % 2 == 0 else 1, name=n)); t += .42
     t += .5
-    typed("Laagland: 5 cm of meer is weinig waarschijnlijk.", 34, top=1254, h=60, y=30, x=W / 2, font=ROB_B(24), color=GOLD)
-    typed("De cijfers kunnen de komende dagen nog schuiven.", 36, top=1312, h=50, y=25, x=W / 2, font=ROB_B(20), color=WHITE)
-    typed("1 mm water ≈ 1 cm verse sneeuw; natte sneeuw is dunner.  Bron: ECMWF via Open-Meteo", 60, gap=0,
+    if scene == "B":
+        typed("Laagland: 5 cm of meer is weinig waarschijnlijk.", 34, top=1254, h=60, y=30, x=W / 2, font=ROB_B(24), color=GOLD)
+    else:
+        typed("In het laagland zijn de modellen het niet eens.", 34, top=1254, h=60, y=30, x=W / 2, font=ROB_B(24), color=GOLD)
+        typed("De cijfers kunnen de komende dagen nog schuiven.", 36, top=1312, h=50, y=25, x=W / 2, font=ROB_B(20), color=WHITE)
+    typed("1 mm water ≈ 1 cm verse sneeuw; natte sneeuw is dunner.  Bron: %s via Open-Meteo"
+          % ("ECMWF" if scene == "B" else "ECMWF, DWD, NOAA, ECCC"), 60, gap=0,
           top=1372, h=40, y=20, x=W / 2, font=ROB(15), color=GREY)
     return it, t
 
 
-def draw_b(t):
+def draw_card(scene, t):
     fig = plt.figure(figsize=(W / 100, H / 100), dpi=100, facecolor=NAVY)
-    chrome(fig, "Wat zijn de kansen in de Benelux?")
+    if scene == "B":
+        chrome(fig, "Wat zijn de kansen in de Benelux?")
+    else:
+        chrome(fig, "Vijf modellen naast elkaar", G["runs"])
     axes = {}
     get = lambda i: axes.setdefault((i["top"], i["h"]), None) or axes.__setitem__((i["top"], i["h"]), ax_px(fig, i["top"], i["h"])) or axes[(i["top"], i["h"])]
-    for i in card()[0]:
+    for i in card(scene)[0]:
         if t < i["t0"]:
             continue
         a, el = get(i), t - i["t0"]
@@ -182,10 +206,16 @@ def draw_b(t):
             a.add_patch(plt.Rectangle((40 + off, 0), W - 80, i["h"], color=PANEL))
             if i["k"] == "row":
                 a.text(66 + off, i["h"] / 2, i["name"], fontproperties=ROB_B(28), color=WHITE, va="center")
-                for xc, v in ((706, 1), (922, 5)):
-                    p = int(G["tab"][i["name"]]["kans_%dcm" % v])
-                    a.add_patch(plt.Rectangle((xc - 100 + off, 7), 200, i["h"] - 14, color=CMAP(p / 100)))
-                    a.text(xc + off, i["h"] / 2 - 1, sp.pct(p), fontproperties=MONT_XB(28), color=sp.ink(p),
+                if scene == "B":
+                    vals = [int(G["tab"][i["name"]]["kans_%dcm" % v]) for v in (1, 5)]
+                    boxes = [(x, 200, p, sp.pct(p)) for x, p in zip((706, 922), vals)]
+                else:
+                    vals = [cm(m, i["name"]) for m in G["models"]]
+                    boxes = [(x, 134, min(100, 100 * v / 15), "0" if v < .1 else "<1" if v < .5 else "%.0f" % v)
+                             for x, v in zip(MX, vals)]
+                for xc, bw, p, txt in boxes:
+                    a.add_patch(plt.Rectangle((xc - bw / 2 + off, 7), bw, i["h"] - 14, color=CMAP(p / 100)))
+                    a.text(xc + off, i["h"] / 2 - 1, txt, fontproperties=MONT_XB(28), color=sp.ink(p),
                            ha="center", va="center")
         else:
             n = len(i["txt"]) if el >= i["dur"] else int(el / i["dur"] * len(i["txt"]))
@@ -201,6 +231,12 @@ def draw_b(t):
 # ------------------------------------------------------------------ aansturing
 def init(need_a=True):
     G["tab"] = {r["plaats"]: r for r in csv.DictReader(open(DATA + ".csv")) if r["periode"] == "totaal"}
+    rows = list(csv.DictReader(open(DATA + "_modellen.csv")))
+    G["mod"] = {(r["model"], r["plaats"]): float(r["sneeuwval_mm"]) for r in rows}
+    G["models"] = list(dict.fromkeys(r["model"] for r in rows))
+    rt = sorted({datetime.strptime(r["run"], "%Y/%m/%d/%H%MZ").replace(tzinfo=timezone.utc).astimezone(CET) for r in rows})
+    G["runs"] = "%d modellen  |  runs van %s" % (len(G["models"]), " en ".join(
+        "%s %d %s %02d:00" % (sp.DAYS[x.weekday()], x.day, sp.MONTHS[x.month - 1], x.hour) for x in rt))
     if need_a:
         setup_a()
 
@@ -209,9 +245,9 @@ def one(key):
     s, x = key
     p = os.path.join(FRAMES, "%s_%.5f.png" % key)
     if not os.path.exists(p):
-        fig = draw_a(x) if s == "A" else draw_b(x)
+        fig = draw_a(x) if s == "A" else draw_card(s, x)
         fig.savefig(p, dpi=100, facecolor=NAVY, pil_kwargs={"compress_level": 1})
-        if s == "B":
+        if s != "A":
             plt.close(fig)
     return p
 
@@ -220,11 +256,12 @@ def main():
     os.makedirs(FRAMES, exist_ok=True)
     if "--preview" in sys.argv:
         init(); i = sys.argv.index("--preview"); print(one((sys.argv[i + 1], float(sys.argv[i + 2])))); return
-    dur = card()[1]
-    seq = [("A", 0.0)] * int(A_LEAD * FPS) + [("A", x) for x in np.linspace(0, 1, int(A_SWEEP * FPS))] \
-        + [("A", 1.0)] * int(A_HOLD * FPS) + [("B", x) for x in np.arange(0, dur, 1 / FPS)] \
-        + [("B", dur + 1)] * int(B_HOLD * FPS)
     init()                                  # één keer rekenen, workers erven via fork
+    seq = [("A", 0.0)] * int(A_LEAD * FPS) + [("A", x) for x in np.linspace(0, 1, int(A_SWEEP * FPS))] \
+        + [("A", 1.0)] * int(A_HOLD * FPS)
+    for sc in "BC":
+        dur = card(sc)[1]
+        seq += [(sc, x) for x in np.arange(0, dur, 1 / FPS)] + [(sc, dur + 1)] * int(B_HOLD * FPS)
     uniq = sorted(set(seq))
     with get_context("fork").Pool(os.cpu_count()) as pool:
         for _ in pool.imap_unordered(one, uniq, chunksize=8):
