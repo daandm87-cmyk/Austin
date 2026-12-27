@@ -163,7 +163,7 @@ def card(scene):
     if scene == "B":
         white("Vrijdag 1 en zaterdag 2 januari", 164)
         gold("ARDENNEN: GROTE KANS")
-        white("In het laagland blijft het een gok", 40, .35)
+        white("Buiten de Ardennen blijft het een gok", 40, .35)
         typed("Kans dat er op 1 of 2 januari even sneeuw ligt", 38, gap=.15, top=576, h=44, y=22, x=44, left=True, font=ROB_B(20), color=GREY)
         heads = [("≥1 cm", 706), ("≥5 cm", 922)]
     else:
@@ -179,9 +179,9 @@ def card(scene):
         it.append(dict(k="row", t0=t, top=626 + i * 77, h=69, side=-1 if i % 2 == 0 else 1, name=n)); t += .42
     t += .5
     if scene == "B":
-        typed("Laagland: 5 cm of meer is weinig waarschijnlijk.", 34, top=1254, h=60, y=30, x=W / 2, font=ROB_B(24), color=GOLD)
+        typed("Buiten de Ardennen is 5 cm of meer weinig waarschijnlijk.", 34, top=1254, h=60, y=30, x=W / 2, font=ROB_B(24), color=GOLD)
     else:
-        typed("In het laagland zijn de modellen het niet eens.", 34, top=1254, h=60, y=30, x=W / 2, font=ROB_B(24), color=GOLD)
+        typed("Buiten de Ardennen zijn de modellen het niet eens.", 34, top=1254, h=60, y=30, x=W / 2, font=ROB_B(24), color=GOLD)
         typed("De cijfers kunnen de komende dagen nog schuiven.", 36, top=1312, h=50, y=25, x=W / 2, font=ROB_B(20), color=WHITE)
     typed("1 mm water ≈ 1 cm verse sneeuw; natte sneeuw is dunner.  Bron: %s via Open-Meteo"
           % ("ECMWF" if scene == "B" else "ECMWF, DWD, NOAA, ECCC"), 60, gap=0,
