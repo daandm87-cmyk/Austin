@@ -2,3 +2,4 @@ __pycache__/
 .venv/
 output/_frames/
 data/icon_grid/
+data/ens_raw/

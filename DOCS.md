@@ -95,11 +95,18 @@ in te faden. Alleen de hele uren zijn echte modelwaarden — dat hoort in de toe
   valt erbuiten. Voor de ontwikkelingsfase van een storm boven de oceaan heb je een
   globaal model nodig (ECMWF, GFS, UKMO, ICON) — zie `scripts/models/`.
 - **ICON staat sinds december 2026 op het native rooster.** De oude datasets `dwd_icon`,
-  `dwd_icon_eu` en `dwd_icon_d2` bestaan niet meer; gebruik `dwd_icon_native`,
-  `dwd_icon_eu_native` en `dwd_icon_d2_native` (en `dwd_icon_global_native`). Elke variabele
+  `dwd_icon_eu` en `dwd_icon_d2` bestaan niet meer; gebruik `dwd_icon_global_native`,
+  `dwd_icon_eu_native` en `dwd_icon_d2_native`. Elke variabele
   is daar een platte lijst cellen zonder lat/lon. Haal de celposities en modelhoogte op met
   `scripts/models/fetch_icon_grid.sh` en lees punten met `scripts/models/run_icon_points.sh`.
   De modelhoogte per cel (`HSURF`) is nuttig: Botrange zit bij ICON-EU op 570 m, tegen 694 m echt.
+- **Ensembles met alle leden** staan niet onder `data_spatial/` maar onder
+  `data_run/ecmwf_ifs_europe_ensemble` (51 leden, ~9 km; 00Z tot +15 dagen, 06Z tot +6 dagen)
+  en `data_run/ecmwf_aifs_europe_ensemble` (51 leden, ~31 km). De overige ensembles in het
+  archief hebben alleen `precipitation_probability`. Kanskaart sneeuw maken:
+  `scripts/models/fetch_ecmwf_ens.sh` → `scripts/models/ens_snow_prob.py` →
+  `scripts/plot_snow_prob.py`. IFS heeft sneeuwdek maar geen sneeuwval; AIFS andersom.
+  Toon 51 van 51 leden als ">98%", nooit als 100%.
 - **Kernvolging**: `scripts/track_low.py` (ICON-D2) en `scripts/models/track_global.py`
   (globale modellen). Beide zoeken het drukminimum in een venster rond de verwachte
   positie en stoppen aan de domeinrand.

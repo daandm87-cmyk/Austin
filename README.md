@@ -85,5 +85,15 @@ python scripts/render_animation.py                   # Kanaal-variant (of --prev
 python scripts/render_animation.py --preset belgie   # windstootsporen boven België
 ```
 
+### Kanskaart sneeuw (ECMWF-ensemble)
+
+```bash
+scripts/models/fetch_ecmwf_ens.sh ifs 2026/12/27/0000Z
+python scripts/models/ens_snow_prob.py data/ens_raw/ifs/snow_depth_water_equivalent.om \
+    data/sneeuwkans/nieuwjaar_2027 2027-01-01 2027-01-02
+python scripts/plot_snow_prob.py data/sneeuwkans/nieuwjaar_2027 output/sneeuwkans_nieuwjaar_2027.png \
+    "WIT NIEUWJAAR?" "Kans op een sneeuwdek, vrijdag 1 en zaterdag 2 januari"
+```
+
 Lettertypen: Montserrat en Roboto (SIL Open Font License, Google Fonts),
 statische instanties in `assets/fonts/`.

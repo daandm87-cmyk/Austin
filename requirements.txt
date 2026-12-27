@@ -4,3 +4,6 @@ scipy
 matplotlib
 cartopy
 pillow
+shapely
+eccodes
+eccodeslib
