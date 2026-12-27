@@ -211,7 +211,7 @@ def draw_card(scene, t):
                     boxes = [(x, 200, p, sp.pct(p)) for x, p in zip((706, 922), vals)]
                 else:
                     vals = [cm(m, i["name"]) for m in G["models"]]
-                    boxes = [(x, 134, min(100, 100 * v / 15), "0" if v < .1 else "<1" if v < .5 else "%.0f" % v)
+                    boxes = [(x, 134, min(100, 100 * v / 15), sp.cm_text(v))
                              for x, v in zip(MX, vals)]
                 for xc, bw, p, txt in boxes:
                     a.add_patch(plt.Rectangle((xc - bw / 2 + off, 7), bw, i["h"] - 14, color=CMAP(p / 100)))

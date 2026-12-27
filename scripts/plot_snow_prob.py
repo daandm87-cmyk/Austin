@@ -1,7 +1,9 @@
 """Kanskaart sneeuwdek Benelux (ECMWF-ensemble), Downburst Daan-huisstijl, 1080x1350.
 
 Twee kaarten (kans op >=1 cm en >=5 cm) voor de hele periode, plus een tabel per dag.
-Invoer: <prefix>.npz en <prefix>.csv uit scripts/models/ens_snow_prob.py.
+Invoer: <prefix>.npz en <prefix>.csv uit scripts/models/ens_snow_prob.py. Bestaat ook
+<prefix>_modellen.csv (scripts/models/det_snow_totals.py), dan komt de sneeuwval van die
+modellen als extra kolommen in de tabel.
 
 Gebruik: python plot_snow_prob.py <prefix> <uitvoer.png> "TITEL" "Ondertitel"
 """
@@ -62,6 +64,10 @@ def pct(p):
     return ">98%" if int(p) == 100 else "<2%" if int(p) == 0 else "%d%%" % int(p)
 
 
+def cm_text(v):
+    return "0" if v < .1 else "<1" if v < .5 else "%.0f" % v
+
+
 def ink(p):
     """Donkere tekst op lichte vakjes, wit op donkere."""
     return "#0b1a24" if p >= 62 else WHITE
@@ -99,6 +105,10 @@ def main(prefix, out, title, subtitle):
     tab = {(r["plaats"], r["periode"]): r for r in csv.DictReader(open(prefix + ".csv"))}
     days = [str(x) for x in d["days"]]
     run = datetime.fromisoformat(str(d["run"])) + timedelta(hours=1)     # CET
+    mods = {}
+    if os.path.exists(prefix + "_modellen.csv"):
+        for r in csv.DictReader(open(prefix + "_modellen.csv")):
+            mods.setdefault(r["model"], {})[r["plaats"]] = float(r["sneeuwval_mm"])
     frame, ben, land, parts = countries()
     # Het model houdt op water geen sneeuwdek bij: watercellen zouden de kust omlaag trekken
     dry = contains_xy(land, d["lon"], d["lat"])
@@ -107,7 +117,7 @@ def main(prefix, out, title, subtitle):
     a = px_axes(fig, 0, 190)
     a.text(30, 137, title, fontproperties=MONT_XB(50), color=GOLD, va="center")
     a.text(32, 82, subtitle, fontproperties=ROB_B(24), color=WHITE, va="center")
-    a.text(32, 40, "ECMWF-ensemble, 51 berekeningen  |  run %s %d %s %02d:00" % (
+    a.text(32, 40, "Kaarten: ECMWF-ensemble, 51 berekeningen  |  run %s %d %s %02d:00" % (
         DAYS[run.weekday()], run.day, MONTHS[run.month - 1], run.hour),
         fontproperties=ROB_B(18), color=GREY, va="center")
     lax = fig.add_axes([1 - 180 / W, 1 - 160 / H, 165 / W, 125 / H]); lax.set_axis_off()
@@ -115,7 +125,7 @@ def main(prefix, out, title, subtitle):
     px_axes(fig, 190, 5).add_patch(plt.Rectangle((0, 0), W, 5, color=GOLD))
 
     # ---- twee kaarten
-    pw, gap, top = 506, 20, 206
+    pw, gap, top = (488 if mods else 506), 20, 206
     ph = int(pw / ((EXTENT[1] - EXTENT[0]) * SCALE / (EXTENT[3] - EXTENT[2])))
     gx, gy = np.meshgrid(np.arange(2.0, 7.7, 0.015), np.arange(49.1, 53.9, 0.01))
     for k, v in enumerate((1, 5)):
@@ -154,30 +164,38 @@ def main(prefix, out, title, subtitle):
 
     # ---- tabel per dag
     y += 48
-    cols = [(dd, 1) for dd in days] + [(dd, 5) for dd in days]
-    x_name, cw, rh = 60, 180, 24
-    x_c = [300 + i * cw for i in range(4)]
-    hdr = px_axes(fig, y, 28)
-    for (dd, v), xc in zip(cols, x_c):
-        t = datetime.fromisoformat(dd)
-        hdr.text(xc + cw / 2 - 5, 13, "%s %d %s  ≥%d cm" % (DAYS[t.weekday()], t.day, MONTHS[t.month - 1], v),
-                 fontproperties=ROB_B(14), color=GOLD, ha="center", va="center")
+    day = lambda dd: datetime.fromisoformat(dd)
+    lab = lambda dd, v: "%s %d ≥%d cm" % (DAYS[day(dd).weekday()], day(dd).day, v)
+    cols = [(lab(dd, v), lambda nm, dd=dd, v=v: (lambda p: (p, pct(p)))(int(tab[(nm, dd)]["kans_%dcm" % v])))
+            for v in (1, 5) for dd in days]
+    span = "%d en %d %s" % (day(days[0]).day, day(days[-1]).day, MONTHS[day(days[-1]).month - 1])
+    x0, cw, rh = 160, (108 if mods else 220), 24
+    groups = [("Kans op sneeuwdek (ECMWF-ensemble)", x0, cw, cols)]
+    if mods:                                # kleur: 15 cm of meer = wit
+        groups.append(("Sneeuwval %s in cm, per model" % span, x0 + 4 * cw + 14, 88, [
+            (m, lambda nm, m=m: (min(100, 100 * mods[m][nm] / 15), cm_text(mods[m][nm]))) for m in mods]))
+    hdr = px_axes(fig, y, 46)
+    for name, gx0, w, cc in groups:
+        hdr.text(gx0 + (len(cc) * w - 6) / 2, 34, name, fontproperties=ROB_B(15), color=WHITE, ha="center", va="center")
+        for i, (h, _) in enumerate(cc):
+            hdr.text(gx0 + i * w + (w - 6) / 2, 12, h, fontproperties=ROB_B(13), color=GOLD, ha="center", va="center")
     for r, nm in enumerate(TABLE):
-        b = px_axes(fig, y + 28 + r * rh, rh)
-        b.text(x_name, rh / 2, nm, fontproperties=ROB_B(15), color=WHITE, va="center")
-        for (dd, v), xc in zip(cols, x_c):
-            p = int(tab[(nm, dd)]["kans_%dcm" % v])
-            b.add_patch(plt.Rectangle((xc, 1.5), cw - 10, rh - 3, color=CMAP(p / 100)))
-            b.text(xc + cw / 2 - 5, rh / 2 - 0.5, pct(p), fontproperties=ROB_B(14), color=ink(p),
-                   ha="center", va="center")
+        b = px_axes(fig, y + 46 + r * rh, rh)
+        b.text(40, rh / 2, nm, fontproperties=ROB_B(15), color=WHITE, va="center")
+        for _, gx0, w, cc in groups:
+            for i, (_, f) in enumerate(cc):
+                p, txt = f(nm)
+                b.add_patch(plt.Rectangle((gx0 + i * w, 1.5), w - 6, rh - 3, color=CMAP(p / 100)))
+                b.text(gx0 + i * w + (w - 6) / 2, rh / 2 - 0.5, txt, fontproperties=ROB_B(14), color=ink(p),
+                       ha="center", va="center")
 
     n = px_axes(fig, 1226, 22)
-    n.text(W / 2, 11, "Kans dat er op enig moment sneeuw ligt; 1 mm water ≈ 1 cm verse sneeuw, natte sneeuw is dunner."
-           "  Bron: ECMWF via Open-Meteo", fontproperties=ROB(12.5), color=GREY, ha="center", va="center")
+    n.text(W / 2, 11, "Kans = op enig moment.  1 mm water ≈ 1 cm sneeuw, nat is dunner.  Bron: %s via Open-Meteo"
+           % ("ECMWF, DWD, NOAA, ECCC" if mods else "ECMWF"), fontproperties=ROB(12.5), color=GREY, ha="center", va="center")
     fx = fig.add_axes([0, 0, 1, 100 / H]); fx.set_axis_off()
     fx.imshow(np.asarray(Image.open(os.path.join(ASSETS, "footer_socials.png")).convert("RGBA")), aspect="auto")
     fig.savefig(out, dpi=100, facecolor=NAVY)
-    print(out, "| tabel eindigt op", y + 28 + len(TABLE) * rh)
+    print(out, "| tabel eindigt op", y + 46 + len(TABLE) * rh)
 
 
 if __name__ == "__main__":

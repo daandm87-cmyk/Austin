@@ -95,6 +95,9 @@ python scripts/plot_snow_prob.py data/sneeuwkans/nieuwjaar_2027 output/sneeuwkan
     "WIT NIEUWJAAR?" "Kans op een sneeuwdek, vrijdag 1 en zaterdag 2 januari"
 ```
 
+Staat `nieuwjaar_2027_modellen.csv` er al (stap `det_snow_totals.py` hieronder), dan komt de
+sneeuwval van de vijf modellen vanzelf in de tabel onder de kaarten.
+
 Reel (1080x1920) uit dezelfde run, na de twee stappen hierboven:
 
 ```bash
