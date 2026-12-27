@@ -67,10 +67,10 @@ def ink(p):
     return "#0b1a24" if p >= 62 else WHITE
 
 
-def countries():
+def countries(margin=0.5):
     want = {"Belgium", "Netherlands", "Luxembourg"}
     ne = lambda c, n: shpreader.Reader(shpreader.natural_earth("10m", c, n))
-    frame = box(EXTENT[0] - .5, EXTENT[2] - .5, EXTENT[1] + .5, EXTENT[3] + .5)
+    frame = box(EXTENT[0] - margin, EXTENT[2] - margin, EXTENT[1] + margin, EXTENT[3] + margin)
     allc = [(r.attributes["ADMIN"], r.geometry.intersection(frame)) for r in
             ne("cultural", "admin_0_countries").records() if r.geometry.intersects(frame)]
     lakes = unary_union([r.geometry.buffer(0) for n in ("lakes", "lakes_europe")

@@ -95,5 +95,13 @@ python scripts/plot_snow_prob.py data/sneeuwkans/nieuwjaar_2027 output/sneeuwkan
     "WIT NIEUWJAAR?" "Kans op een sneeuwdek, vrijdag 1 en zaterdag 2 januari"
 ```
 
+Reel (1080x1920) uit dezelfde run, na de twee stappen hierboven:
+
+```bash
+python scripts/models/ens_snow_evolution.py data/ens_raw/ifs/snow_depth_water_equivalent.om \
+    data/sneeuwkans/nieuwjaar_2027_verloop.npz 2026-12-30T17:00 2027-01-03T00:00
+FRAMES_DIR=$(mktemp -d) python scripts/render_snow_reel.py
+```
+
 Lettertypen: Montserrat en Roboto (SIL Open Font License, Google Fonts),
 statische instanties in `assets/fonts/`.
