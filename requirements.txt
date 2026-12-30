@@ -7,3 +7,4 @@ pillow
 shapely
 eccodes
 eccodeslib
+opencv-python-headless
