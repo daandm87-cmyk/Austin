@@ -112,5 +112,15 @@ ICON_GRID=data/icon_grid/dwd_icon_global_native python scripts/models/det_snow_t
 FRAMES_DIR=$(mktemp -d) python scripts/render_snow_reel.py
 ```
 
+### Reel storm Eric (ECMWF en GFS samen)
+
+```bash
+T="-8,11,47.5,55 2026-12-31T23:00 2027-01-02T05:00"; R=2026/12/30/1200Z
+python scripts/models/extract_region.py data/eric/ecmwf.npz $T ecmwf_ifs@$R
+python scripts/models/extract_region.py data/eric/gfs.npz $T ncep_gfs013@$R ncep_gfs025@$R
+python scripts/render_eric_reel.py --numbers      # cijfers nakijken, daarna TEXT in het script aanpassen
+FRAMES_DIR=$(mktemp -d) python scripts/render_eric_reel.py
+```
+
 Lettertypen: Montserrat en Roboto (SIL Open Font License, Google Fonts),
 statische instanties in `assets/fonts/`.

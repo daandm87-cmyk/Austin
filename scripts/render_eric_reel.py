@@ -407,8 +407,8 @@ def draw_d(t):
 
 
 TEXT = {
-    "B": ("Vooral de Ardennen worden wit", "10 TOT 25 CM SNEEUW", "Elders vaak natte sneeuw, met hooguit enkele cm"),
-    "C": ("Het zuiden en de kust vangen het meest", "WINDSTOTEN TOT 90 KM/U", "In Nederland blijft het rustiger"),
+    "B": ("Vooral de hoge Ardennen worden wit", "10 TOT 25 CM SNEEUW", "Ook Midden-Nederland maakt kans op enkele cm"),
+    "C": ("Het zuiden en de kust vangen het meest", "WINDSTOTEN TOT 90 KM/U", "Lokaal iets meer, in Nederland rustiger"),
     "D": ("Vrijdag 1 januari tot zaterdagochtend", "SNEEUW, WIND OF ALLEBEI?", "De Ardennen krijgen ze allebei",
           "Schuift de kern wat op, dan schuift alles mee.", "Volg de waarschuwingen van KMI, KNMI en MeteoLux."),
 }
