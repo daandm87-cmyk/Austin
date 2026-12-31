@@ -23,7 +23,7 @@ from scipy.spatial import Delaunay
 
 B = "https://openmeteo.s3.amazonaws.com/data_spatial"
 VARS = {"pressure_msl": "msl", "precipitation": "precip", "snowfall_water_equivalent": "snow", "wind_gusts_10m": "gust",
-        "temperature_2m": "t2m"}
+        "temperature_2m": "t2m", "snow_depth": "depth"}
 STEP = float(os.environ.get("STEP", 0.06))
 
 
@@ -81,9 +81,12 @@ def main(out, box, start, end, specs):
         R = [one(T[0])] + list(ThreadPoolExecutor(6).map(one, T[1:]))
         for k in R[0]:
             D[k] = np.array([r[k] for r in R])
-    if np.nanmax(D["msl"]) > 2000:
+    if "msl" in D and np.nanmax(D["msl"]) > 2000:
         D["msl"] = D["msl"] / 100
-    D["gust"] = D["gust"] * 3.6
+    if "gust" in D:
+        D["gust"] = D["gust"] * 3.6
+    if "depth" in D:                            # sneeuwdek op de grond, in cm
+        D["depth"] = np.nan_to_num(D["depth"]) * 100       # GFS laat zeecellen leeg: daar ligt niets
     for k, v in D.items():
         assert np.isfinite(v).all(), "gaten in " + k
         print("%-7s min %.1f max %.1f" % (k, v.min(), v.max()))

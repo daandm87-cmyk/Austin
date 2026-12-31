@@ -47,8 +47,8 @@ PHASES = [
     (18.2, "DE KERN TREKT OVER BELGIË", "Rond de kern weinig wind, in Nederland kans op natte sneeuw"),
     (21.4, "NOG ÉÉN LAATSTE UITHAAL", "Aan zee 70 tot 90 km/u, later weer sneeuw in de Ardennen"),
 ]
-CARD = ("Vrijdag 1 januari, van 00:00 tot 24:00", "JOUW DAG IN ÉÉN OOGOPSLAG", "Elk blokje is één uur",
-        "Andere modellen: Botrange 14 tot 18 cm, Oostende 70 tot 80 km/u.", "Volg de waarschuwingen van KMI, KNMI en MeteoLux.")
+CARD = ("Vrijdag 1 januari, van 00:00 tot 24:00", "JOUW DAG IN ÉÉN OOGOPSLAG", "Elk blokje is één uur. Ligt = op de grond om middernacht",
+        "Andere modellen: Botrange valt 14-18 cm, Oostende 70-80 km/u.", "Volg de waarschuwingen van KMI, KNMI en MeteoLux.")
 G = {}
 
 
@@ -67,7 +67,7 @@ def load():
     d["px"], d["py"], d["pp"] = (PchipInterpolator(tr[keep, 0], tr[keep, c]) for c in (1, 2, 3)); d["tend"] = tr[keep, 0][-1]
     r = datetime.strptime(str(d["run"]), "%Y/%m/%d/%H%MZ").replace(tzinfo=timezone.utc).astimezone(CET)
     er.G["run"] = "Model: ICON-D2 (2 km)  |  run %s %d %s %02d:00" % (sp.DAYS[r.weekday()], r.day, sp.MONTHS[r.month - 1], r.hour)
-    G["d"] = d; G["p"] = {n: {k: value(d, d[k], *q) for k in ("precip", "snow", "gust", "t2m")} for n, q in PTS.items()}
+    G["d"] = d; G["p"] = {n: {k: value(d, d[k], *q) for k in ("precip", "snow", "gust", "t2m", "depth")} for n, q in PTS.items()}
     G["day"] = np.where((d["time"] > DAY0) & (d["time"] <= DAY0 + 86400))[0]
     assert len(G["day"]) == 24
 
@@ -143,7 +143,7 @@ def draw_a(hours):
 
 
 # ------------------------------------------------------------------ B: dagstrook
-X0, CW = 214, 25.5                                       # begin en breedte van de uurblokjes
+X0, CW = 214, 22.5                                       # begin en breedte van de uurblokjes
 
 
 def card():
@@ -161,7 +161,7 @@ def card():
     t += .6
     typed(CARD[3], 34, top=1258, h=54, y=27, x=W / 2, font=ROB_B(23), color=GOLD)
     typed(CARD[4], 36, top=1312, h=50, y=25, x=W / 2, font=ROB_B(20), color=WHITE)
-    typed("1 mm water ≈ 1 cm sneeuw, natte sneeuw is dunner.  Bron: DWD ICON-D2 via Open-Meteo", 60, gap=0,
+    typed("Natte sneeuw zakt in en smelt deels: er ligt minder dan er valt.  Bron: DWD ICON-D2 via Open-Meteo", 60, gap=0,
           top=1372, h=40, y=20, x=W / 2, font=ROB(15), color=GREY)
     return it, t
 
@@ -183,8 +183,9 @@ def draw_b(t):
                 x += 70 + len(w) * 10.5
             for h in range(0, 25, 6):
                 a.text(X0 + h * CW, 14, "%02d:00" % h, fontproperties=ROB_B(15), color=GREY, ha="center", va="center")
-            for x, l1, l2 in ((890, "sneeuw", "cm"), (988, "stoot", "km/u")):
-                a.text(x, 38, l1, fontproperties=ROB_B(16), color=GOLD, ha="center", va="center")
+            a.text(856, 52, "sneeuw (cm)", fontproperties=ROB_B(16), color=GOLD, ha="center", va="center")
+            for x, l1, l2 in ((812, "valt", ""), (900, "ligt", ""), (992, "stoot", "km/u")):
+                a.text(x, 38 if l2 else 24, l1, fontproperties=ROB_B(16), color=GOLD, ha="center", va="center")
                 a.text(x, 14, l2, fontproperties=ROB_B(15), color=GOLD, ha="center", va="center")
             continue
         off = (1 - min(el / .6, 1)) ** 3 * W * i["side"]
@@ -194,8 +195,9 @@ def draw_b(t):
             a.text(54 + off, i["h"] / 2, i["name"], fontproperties=ROB_B(21), color=WHITE, va="center")
             for j, k in enumerate(D):
                 a.add_patch(plt.Rectangle((X0 + j * CW + off + 1, 12), CW - 2, i["h"] - 24, color=KIND[kind(q["precip"][k], q["snow"][k])][0]))
-            a.text(890 + off, i["h"] / 2, sp.cm_text(q["snow"][D].sum()), fontproperties=MONT_XB(26), color=WHITE, ha="center", va="center")
-            a.text(988 + off, i["h"] / 2, "%.0f" % q["gust"][D].max(), fontproperties=MONT_XB(26), color=GOLD, ha="center", va="center")
+            a.text(812 + off, i["h"] / 2, sp.cm_text(q["snow"][D].sum()), fontproperties=MONT_XB(25), color="#a5cdea", ha="center", va="center")
+            a.text(900 + off, i["h"] / 2, sp.cm_text(q["depth"][D[-1]]), fontproperties=MONT_XB(25), color=WHITE, ha="center", va="center")
+            a.text(992 + off, i["h"] / 2, "%.0f" % q["gust"][D].max(), fontproperties=MONT_XB(26), color=GOLD, ha="center", va="center")
     return fig
 
 
@@ -207,7 +209,7 @@ def numbers():
         print("\n%s - %s  %s / %s" % (clock(START + h * 3600)[1], clock(START + e * 3600)[1], t1, t2))
         print("  " + " | ".join("%s %s stoot %.0f-%.0f T %.0f..%.0f" % (n, "".join(kind(q["precip"][k], q["snow"][k])[0] for k in K), q["gust"][K].min(),
               q["gust"][K].max(), q["t2m"][K].min(), q["t2m"][K].max()) for n, q in G["p"].items()))
-    print(); [print("%-10s sneeuw %.1f stoot %.0f" % (n, q["snow"][G["day"]].sum(), q["gust"][G["day"]].max())) for n, q in G["p"].items()]
+    print(); [print("%-10s sneeuw valt %.1f ligt %.1f stoot %.0f" % (n, q["snow"][G["day"]].sum(), q["depth"][G["day"][-1]], q["gust"][G["day"]].max())) for n, q in G["p"].items()]
 
 
 def one(key):
