@@ -28,7 +28,8 @@ OUT = os.path.join(sp.ROOT, "output", "nieuwjaar_uur_tot_uur_reel.mp4")
 FRAMES = os.environ.get("FRAMES_DIR", os.path.join(sp.ROOT, "output", "_uur_frames"))
 START, END = ts("2026-12-31T21:00"), ts("2027-01-01T23:00")       # 22:00 tot 24:00 Belgische tijd
 DAY0 = ts("2026-12-31T23:00")                                     # vrijdag 00:00
-SEC_PER_H, LEAD, HOLD_A, HOLD_B = 1.25, 0.8, 1.5, 5.0
+SEC_PER_H, LEAD, HOLD_A, HOLD_B = 1.25, 0.3, 0.8, 3.7     # basistempo; alles wordt daarna gelijk
+TOTAL = 60.0                                              # vertraagd (of versneld) tot deze duur
 LON0, LAT0, MAP_TOP, MAP_H = -0.68, 49.2, 402, 640
 LAT1 = LAT0 + 4.41; LON1 = LON0 + 1000 / MAP_H * 4.41 / .6225
 TITLE, SUB = "NIEUWJAAR", "Van uur tot uur met storm Eric"
@@ -232,8 +233,10 @@ def main():
             print(one((a[0], float(a[1:]))))
         return
     hrs = (END - START) / 3600; dur = card()[1]
-    seq = [("A", 0.0)] * int(LEAD * FPS) + [("A", x) for x in np.linspace(0, hrs, int(hrs * SEC_PER_H * FPS))] + [("A", hrs)] * int(HOLD_A * FPS)
-    seq += [("B", x) for x in np.arange(0, dur, 1 / FPS)] + [("B", dur + 1)] * int(HOLD_B * FPS); uniq = sorted(set(seq))
+    slow = TOTAL / (LEAD + hrs * SEC_PER_H + HOLD_A + dur + HOLD_B); n = lambda sec: int(round(sec * slow * FPS))
+    seq = [("A", 0.0)] * n(LEAD) + [("A", x) for x in np.linspace(0, hrs, n(hrs * SEC_PER_H))] + [("A", hrs)] * n(HOLD_A)
+    seq += [("B", x) for x in np.linspace(0, dur, n(dur))]; seq += [("B", dur + 1)] * (int(TOTAL * FPS) - len(seq))
+    print("vertraging x%.3f" % slow); uniq = sorted(set(seq))
     with get_context("fork").Pool(os.cpu_count()) as pool:
         for _ in pool.imap_unordered(one, uniq, chunksize=8):
             pass
