@@ -43,12 +43,12 @@ PHASES = [
     (1.75, "MIDDERNACHT: VUURWERK!", "Rukwinden van 30 tot 45 km/u, aan zee rond 60"),
     (5.0, "EEN RUSTIGE NACHT", "Meestal droog, 3 tot 5 graden buiten de Ardennen"),
     (10.0, "ERIC KOMT ERAAN", "Regen vanuit het westen, sneeuw in de Ardennen"),
-    (14.0, "VOLOP SNEEUW IN DE ARDENNEN", "Elders vooral regen, met rukwinden tot 65 km/u"),
-    (19.0, "DE KERN LIGT OVER BELGIË", "Rond de kern weinig wind, in Nederland natte sneeuw"),
-    (22.4, "NOG ÉÉN LAATSTE UITHAAL", "Aan zee tot 90 km/u, opnieuw sneeuw in de Ardennen"),
+    (14.0, "VOLOP SNEEUW IN DE ARDENNEN", "Elders vooral regen, met rukwinden tot 70 km/u"),
+    (18.2, "DE KERN TREKT OVER BELGIË", "Rond de kern weinig wind, in Nederland kans op natte sneeuw"),
+    (21.4, "NOG ÉÉN LAATSTE UITHAAL", "Aan zee 70 tot 90 km/u, later weer sneeuw in de Ardennen"),
 ]
 CARD = ("Vrijdag 1 januari, van 00:00 tot 24:00", "JOUW DAG IN ÉÉN OOGOPSLAG", "Elk blokje is één uur",
-        "Andere modellen geven op Botrange minder: 15 tot 18 cm.", "Volg de waarschuwingen van KMI, KNMI en MeteoLux.")
+        "Andere modellen: Botrange 14 tot 18 cm, Oostende 70 tot 80 km/u.", "Volg de waarschuwingen van KMI, KNMI en MeteoLux.")
 G = {}
 
 
