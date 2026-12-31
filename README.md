@@ -122,5 +122,15 @@ python scripts/render_eric_reel.py --numbers      # cijfers nakijken, daarna TEX
 FRAMES_DIR=$(mktemp -d) python scripts/render_eric_reel.py
 ```
 
+### Reel "Nieuwjaar van uur tot uur" (ICON-D2)
+
+```bash
+scripts/models/fetch_icon_grid.sh dwd_icon_d2_native
+STEP=0.03 ICON_GRID=data/icon_grid/dwd_icon_d2_native python scripts/models/extract_region.py data/eric/icond2.npz \
+    -0.8,10.5,48.8,54.2 2026-12-31T20:00 2027-01-02T06:00 dwd_icon_d2_native@2026/12/31/0900Z
+python scripts/render_uur_reel.py --numbers       # per fase nakijken, daarna PHASES en CARD aanpassen
+FRAMES_DIR=$(mktemp -d) python scripts/render_uur_reel.py
+```
+
 Lettertypen: Montserrat en Roboto (SIL Open Font License, Google Fonts),
 statische instanties in `assets/fonts/`.

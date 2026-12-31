@@ -65,9 +65,9 @@ def ax_px(fig, top, h, left=0, w=W):
     return a
 
 
-def chrome(fig, sub):
+def chrome(fig, sub, title="STORM ERIC"):
     a = ax_px(fig, SAFE_TOP, 180)
-    a.text(34, 124, "STORM ERIC", fontproperties=MONT_XB(60), color=GOLD, va="center")
+    a.text(34, 124, title, fontproperties=MONT_XB(60), color=GOLD, va="center")
     a.text(36, 66, sub, fontproperties=ROB_B(27), color=WHITE, va="center")
     a.text(36, 26, G["run"], fontproperties=ROB_B(17), color=GREY, va="center")
     l = fig.add_axes([1 - 176 / W, 1 - (SAFE_TOP + 140) / H, 158 / W, 120 / H]); l.set_axis_off()
@@ -78,13 +78,13 @@ def chrome(fig, sub):
 
 
 # ------------------------------------------------------------------ gegevens
-def track(d):
+def track(d, start=SWEEP_A[0], sigma=2.5):
     """Uurpositie van de kern: diepste punt, vanaf 05 UTC, nooit verder dan 2,5° van het vorige uur."""
     t = d["time"]; gx, gy = np.meshgrid(d["lon"], d["lat"]); out = []; prev = None
     for k in range(len(t)):
-        if t[k] < ts(SWEEP_A[0]):
+        if t[k] < ts(start):
             continue
-        m = gaussian_filter(d["msl"][k], 2.5)
+        m = gaussian_filter(d["msl"][k], sigma)
         m = np.where(gy < 53.2, m, 9999)
         if prev is not None:
             m = np.where(np.hypot((gx - prev[0]) * .63, gy - prev[1]) < 2.5, m, 9999)
@@ -162,9 +162,9 @@ RAIN = LinearSegmentedColormap.from_list("r", ["#1f5fae", "#2f8fe8", "#35c8ff"])
 SNOW = LinearSegmentedColormap.from_list("s", ["#a9b9c6", "#e4edf4", "#ffffff"])
 
 
-def rgba(p, s):
+def rgba(p, s, up=4):
     """Regen blauw, sneeuw wit; hoe feller, hoe intenser (mm per uur)."""
-    p, s = (np.clip(cv2.resize(np.float32(a), None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC), 0, None) for a in (p, s))
+    p, s = (np.clip(cv2.resize(np.float32(a), None, fx=up, fy=up, interpolation=cv2.INTER_CUBIC), 0, None) for a in (p, s))
     x = np.clip(np.log(np.maximum(p, 1e-3) / .1) / np.log(6 / .1), 0, 1)
     fr = np.clip(s / np.maximum(p, 1e-3), 0, 1); fr = np.clip((fr - .2) / .6, 0, 1)[..., None]
     c = RAIN(x)[..., :3] * (1 - fr) + SNOW(x)[..., :3] * fr

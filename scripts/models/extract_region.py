@@ -5,9 +5,11 @@ Gebruik: python extract_region.py <uit.npz> <lon0,lon1,lat0,lat1> <start> <eind>
   bv. ... data/eric/gfs.npz -8,11,47.5,55 2026-12-31T23:00 2027-01-02T05:00 \
         ncep_gfs013@2026/12/30/1200Z ncep_gfs025@2026/12/30/1200Z
 Neerslag en sneeuw zijn mm in het voorgaande uur, windstoten km/u (max. van dat uur), druk hPa.
-Werkt voor gewone lat/lon-roosters en voor het O1280-rooster van ecmwf_ifs (wereldwijd).
+Werkt voor gewone lat/lon-roosters, het O1280-rooster van ecmwf_ifs (wereldwijd) en ICON *_native
+(zet dan ICON_GRID=<map> met coordinates.om, zie fetch_icon_grid.sh). STEP=<graden> kiest de fijnheid.
 Stopt als een uur ontbreekt: hoeveelheden gelden per stap, een gat geeft te lage totalen.
 """
+import os
 import re
 import sys
 import tempfile
@@ -20,11 +22,15 @@ import omfiles
 from scipy.spatial import Delaunay
 
 B = "https://openmeteo.s3.amazonaws.com/data_spatial"
-VARS = {"pressure_msl": "msl", "precipitation": "precip", "snowfall_water_equivalent": "snow", "wind_gusts_10m": "gust"}
-STEP = 0.06
+VARS = {"pressure_msl": "msl", "precipitation": "precip", "snowfall_water_equivalent": "snow", "wind_gusts_10m": "gust",
+        "temperature_2m": "t2m"}
+STEP = float(os.environ.get("STEP", 0.06))
 
 
-def coords(wkt, shape):
+def coords(model, wkt, shape):
+    if model.endswith("_native"):
+        c = omfiles.OmFileReader.from_path(os.path.join(os.environ["ICON_GRID"], "coordinates.om"))
+        return tuple(c.get_child_by_name(k)[:].ravel() for k in ("lat", "lon"))
     if "O1280" in wkt:                          # noord->zuid, elke rij vanaf 0° oostwaarts of vanaf 180°W
         x, _ = np.polynomial.legendre.leggauss(2560)
         n = [20 + 4 * min(i, 2559 - i) for i in range(2560)]
@@ -38,11 +44,12 @@ def coords(wkt, shape):
 
 class Regrid:
     """Lineaire interpolatie met vaste gewichten: één keer driehoeken zoeken, daarna alleen rekenen."""
-    def __init__(self, la, lo, gx, gy):
-        self.i = np.where((la > gy.min() - .6) & (la < gy.max() + .6) & (lo > gx.min() - .6) & (lo < gx.max() + .6))[0]
+    def __init__(self, la, lo, gx, gy, ok):
+        # ok: cellen met data (ICON-D2 heeft een vaste randzone zonder waarden)
+        self.i = np.where(ok & (la > gy.min() - .6) & (la < gy.max() + .6) & (lo > gx.min() - .6) & (lo < gx.max() + .6))[0]
         tri = Delaunay(np.c_[lo[self.i], la[self.i]])
         p = np.c_[gx.ravel(), gy.ravel()]; s = tri.find_simplex(p)
-        assert (s >= 0).all()
+        assert (s >= 0).all(), "kader steekt buiten het modelgebied"
         T = tri.transform[s]; b = np.einsum("ijk,ik->ij", T[:, :2], p - T[:, 2])
         self.w = np.c_[b, 1 - b.sum(1)]; self.v = tri.simplices[s]; self.shape = gx.shape
 
@@ -68,7 +75,7 @@ def main(out, box, start, end, specs):
                     if v in have and k not in D:
                         a = r.get_child_by_name(v)[:]
                         if "f" not in rg:
-                            rg["f"] = Regrid(*coords(r.get_child_by_name("crs_wkt").read_scalar(), a.shape), gx, gy)
+                            rg["f"] = Regrid(*coords(model, r.get_child_by_name("crs_wkt").read_scalar(), a.shape), gx, gy, np.isfinite(a.ravel()))
                         res[k] = rg["f"](a)
                 return res
         R = [one(T[0])] + list(ThreadPoolExecutor(6).map(one, T[1:]))
